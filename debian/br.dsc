@@ -5,6 +5,6 @@ Version: 1.8
 Binary: be
 Maintainer: Gratien Dhaese <gratien.dhaese@gmail.com>
 Architecture: all
-Build-Depends: debhelper (>= 9)
+Build-Depends: debhelper (>= 13)
 Files: 
  d2246233dc0a7119d444cb899b671e3a 367667 br-1.8.tar.gz
