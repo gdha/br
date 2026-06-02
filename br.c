@@ -39,7 +39,6 @@ int countStrings(char allowedGroups[][MAX_STR_LEN], int maxNumStrings) {
 int main(void) {
 
     // Define some variable to contain the group of the RUSER
-    gid_t group_list[MAX_GROUP_STRINGS];
     int num_groups;             // Number of groups variable
     char buffer[4096];          // Buffer for additional group information
     struct group grp = {0};     // Group structure to store group details and zero initialize all fields
@@ -52,13 +51,32 @@ int main(void) {
         return 1;
     }
     const char *user = pw->pw_name;
+    gid_t primary_gid = pw->pw_gid;  // User's primary group from /etc/passwd
 
-    // Get the number of supplementary groups the process belongs to
-    num_groups = getgroups(MAX_GROUP_STRINGS, group_list);
+    // Get the actual number of supplementary groups first, then allocate dynamically
+    num_groups = getgroups(0, NULL);
     if (num_groups == -1) {
         perror("getgroups");
         return 1;
     }
+
+    // Allocate space for supplementary groups + 1 slot for the primary group
+    gid_t *group_list = malloc((num_groups + 1) * sizeof(gid_t));
+    if (group_list == NULL) {
+        perror("malloc");
+        return 1;
+    }
+
+    if (getgroups(num_groups, group_list) == -1) {
+        perror("getgroups");
+        free(group_list);
+        return 1;
+    }
+
+    // Append the primary group so it is also checked
+    // (it may not appear in the supplementary list)
+    group_list[num_groups] = primary_gid;
+    num_groups++;
 
     // Count the amount of listed groups in the allowed_groups array (see br.h header file)
     int numAllowedGroups = countStrings(allowed_groups, MAX_GROUP_STRINGS);
@@ -83,6 +101,14 @@ int main(void) {
                        user, grp.gr_name, grp.gr_gid);
 
                 // Elevate to root only after authorization is confirmed
+                if (setgid(0) == -1) {
+                    perror("setgid to 0 fails");
+                    exit(EXIT_FAILURE);
+                }
+                if (setgroups(0, NULL) == -1) {
+                    perror("setgroups fails");
+                    exit(EXIT_FAILURE);
+                }
                 if (setuid(0) == -1) {
                     perror("setuid to 0 fails");
                     exit(EXIT_FAILURE);
@@ -116,6 +142,7 @@ int main(void) {
     }
 
     // User was not part of any allowed group
+    free(group_list);
     fprintf(stderr, "Not authorized!\n");
     return 1;
 }
