@@ -3,10 +3,10 @@ Section: misc
 Priority: optional
 Maintainer: Gratien Dhaese <gratien.dhaese@gmail.com>
 Homepage: https://github.com/gdha/br
+Build-Depends: debhelper (>= 13)
 
 Package: br
 Architecture: all
 Provides: br
-Build-Depends: debhelper (>= 9)
-Depends: binutils
+Depends: ${misc:Depends}, ${shlibs:Depends}, binutils
 Description: br - become root if user is a member of the allow_groups array
